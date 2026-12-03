@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crab Survey</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Crab Survey">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f4f5">
+<style>@font-face{font-family:"Lato";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/lato-400.woff2) format("woff2")}@font-face{font-family:"Lato";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/lato-700.woff2) format("woff2")}@font-face{font-family:"Lato";font-style:normal;font-weight:900;font-display:swap;src:url(fonts/lato-900.woff2) format("woff2")}</style>
+<style>
+/* Field app for iPad at sea: one light, high-contrast look for sunlight. Built from the Lobster Survey app. */
+:root{
+  --bg:#ffffff; --bar:#f4f4f5; --panel:#f1f2f4; --line:#c9ccd2; --ink:#1b1d22; --muted:#6b7280;
+  --slate:#45567d; --green:#3cb84f; --green-d:#2e9a3f; --red:#e8432a; --orange:#f06a2c;
+  --o1:#e3954f; --o2:#c4732f; --o3:#8b5020; --purple:#7d4aa8; --pink:#ee88cf; --yellow:#fdfa52; --amber:#f7c21b;
+  --grey:#8f9196; --key:#eef0f3;
+  --f-ui:"Lato",-apple-system,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-ui);font-size:16px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;touch-action:manipulation;cursor:pointer;border:0;-webkit-user-select:none;user-select:none;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:64px}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.bar{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:1px solid #e6e7ea;padding-top:env(safe-area-inset-top,0px)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding-block:12px}
+.bar h1{margin:0;font-size:clamp(22px,4.5vw,34px);font-weight:700;color:var(--slate);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{background:none;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--slate);flex:none}
+.icon-btn svg{width:30px;height:30px}
+.icon-btn.trash{color:var(--orange)}
+.icon-btn.lock{color:var(--green)}
+
+main{padding-block:14px 120px}
+.crumb{background:var(--bar);border-radius:10px;padding:12px 16px;font-weight:900;font-size:clamp(15px,2.6vw,20px);margin-bottom:12px}
+
+.g{background:var(--green);color:#fff;border-radius:12px;font-weight:700;font-size:clamp(17px,2.8vw,24px);padding:16px 10px;min-height:58px}
+.g:active{background:var(--green-d)}
+.g[disabled]{opacity:.45}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.actions.three{grid-template-columns:repeat(3,1fr)}
+.actions.two{grid-template-columns:repeat(2,1fr)}
+.actions.one{grid-template-columns:1fr}
+.stickyfoot{position:fixed;left:0;right:0;bottom:0;z-index:15;background:linear-gradient(to top,var(--bg) 70%,transparent);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.stickyfoot .actions{margin-top:0}
+
+.tablebox{border:1px solid #e3e4e8;border-radius:10px;overflow-x:auto;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{background:#eceef2;font-weight:700;text-align:left;padding:12px 10px;font-size:15px;vertical-align:top;white-space:nowrap}
+td{padding:14px 10px;border-top:1px solid #dcdee3;font-size:15px;white-space:nowrap}
+tbody tr:nth-child(even) td{background:#f8f8f9}
+tr.active td{background:var(--green)!important;color:#111}
+tr.hl td{background:var(--yellow)!important}
+tr.tap{cursor:pointer}
+td.num,th.num{text-align:center}
+.chk{width:28px;height:28px;border:2.5px solid var(--green);border-radius:5px;display:inline-grid;place-items:center;background:#fff;flex:none}
+.chk.on::after{content:"";width:12px;height:7px;border:3px solid var(--green);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-2px)}
+
+.form{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 20px}
+.f{display:flex;flex-direction:column;gap:6px;grid-column:span 3;min-width:0}
+.f.w2{grid-column:span 2}.f.w6{grid-column:span 6}
+.f label{font-size:15px}
+.sec{grid-column:span 6;margin:10px 0 -4px;font-weight:900;color:var(--slate);font-size:17px;border-top:1px solid #e3e4e8;padding-top:14px}
+.unit{display:flex;min-width:0}
+.unit input{border-radius:10px 0 0 10px}
+.unit span{border:1.5px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:#f2f3f5;padding:12px;color:var(--muted);min-width:46px;text-align:center}
+.pos{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.gpsb{background:#e7ecf6;color:var(--slate);border-radius:10px;font-weight:900;padding:0 14px;font-size:15px}
+.err{color:var(--red);font-size:14px;font-weight:700}
+.hint{font-size:13px;color:var(--muted)}
+
+/* ---- data entry ---- */
+.top{display:grid;grid-template-columns:80px 80px 1fr 120px 150px;gap:10px}
+.emptybtn{background:var(--black,#151515);color:#fff;border-radius:10px;font-size:16px;line-height:1.15;border:3px solid #62b862}
+.meshbtn{background:#62b862;color:#fff;border-radius:10px;font-size:18px;line-height:1.15}
+.meshbtn.on{background:var(--slate);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--slate)}
+.display{border:1.5px solid #9a9da5;border-radius:10px;display:flex;align-items:center;justify-content:space-between;padding:8px 10px 8px 16px;min-height:86px;min-width:0}
+.display b{font-size:clamp(34px,6vw,52px);font-weight:900;font-variant-numeric:tabular-nums}
+.display .clr{background:var(--orange);color:#fff;border-radius:9px;padding:10px 18px;font-size:18px}
+.potbox{border:1.5px solid #9a9da5;border-radius:10px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;padding:2px 4px}
+.potbox .lbl{text-align:center;font-size:13px;color:var(--muted)}
+.potbox .lbl b{display:block;font-size:30px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.05}
+.tri{background:none;width:64px;height:34px;display:grid;place-items:center}
+.tri svg{width:36px;height:24px;fill:var(--green)}
+.enter{background:#62b862;color:#fff;border-radius:10px;font-size:clamp(20px,3vw,26px);font-weight:700}
+.warn{margin-top:8px;background:#fff4d6;border:1.5px solid #e2b33b;border-radius:10px;padding:10px 14px;font-weight:700}
+
+.keys{display:grid;grid-template-columns:1.3fr repeat(5,1fr) 1fr 1.3fr;grid-template-rows:repeat(2,auto);gap:8px;margin-top:10px;background:var(--panel);border-radius:12px;padding:10px}
+.key{background:var(--key);border:1.5px solid #bfc3ca;border-radius:9px;font-size:clamp(22px,4vw,30px);font-weight:700;min-height:54px}
+.key:active{background:#d9dde3}
+.key.small{font-size:15px;font-weight:700}
+.key.tall{grid-row:span 2}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;align-items:start}
+.panel{border:1px solid #e1e3e7;border-radius:12px;padding:10px;box-shadow:0 1px 4px rgba(0,0,0,.1);display:grid;gap:8px}
+.p2{grid-template-columns:1fr 1fr}
+.c{border-radius:10px;min-height:52px;font-size:clamp(15px,2.3vw,19px);color:#fff;padding:8px 6px;line-height:1.15;position:relative;font-weight:700}
+.c.on{box-shadow:0 0 0 3px #fff,0 0 0 7px var(--slate)}
+.c.on::after{content:"✓";position:absolute;top:3px;right:8px;font-weight:900;font-size:16px}
+.c.red{background:var(--red)}
+.c.grey{background:var(--grey)}
+.c.span2{grid-column:span 2}
+.c.yellow{background:var(--yellow);color:var(--ink);border:1.5px solid #c9c43a;min-height:72px;font-size:20px}
+.c.o1{background:var(--o1)}.c.o2{background:var(--o2)}.c.o3{background:var(--o3)}
+.c.s1{background:var(--purple)}.c.s2{background:var(--pink);color:var(--ink)}.c.s3{background:#cfd0d3;color:var(--ink)}
+.c.amber{background:var(--amber);color:var(--ink)}
+.c small{display:block;font-size:12px;font-weight:400;margin-top:2px}
+.colh{font-size:13px;font-weight:900;color:var(--muted);text-align:center;margin-bottom:-2px}
+
+.limbs{background:#9a9b9f;border-radius:12px;padding:10px;display:grid;gap:8px;color:#fff}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mode{border-radius:9px;min-height:46px;font-size:19px;font-weight:900;background:#6f7075;color:#fff;border:2px solid transparent}
+.mode.on{border-color:#fff;box-shadow:0 0 0 3px var(--ink)}
+.mode.N{background:#d8432a}.mode.O{background:#45567d}.mode.R{background:#2e9a3f}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.limb{border-radius:9px;min-height:46px;font-size:22px;font-weight:900;background:#bdbec2;color:#2a2b2f;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.limb span{font-size:14px;font-weight:900;border-radius:6px;padding:2px 7px;color:#fff}
+.limb.N{background:#ffd9cf}.limb.N span{background:#d8432a}
+.limb.O{background:#d6ddee}.limb.O span{background:#45567d}
+.limb.R{background:#d3f0d8}.limb.R span{background:#2e9a3f}
+.lrow{display:grid;grid-template-columns:28px repeat(3,1fr);gap:4px;align-items:center}
+.lrow b{font-size:18px;color:#fff}
+.lb{border-radius:8px;min-height:46px;font-size:14px;font-weight:700;background:#d4d5d9;color:#2a2b2f;padding:0 2px}
+.lb.on{color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.lb.on.N{background:#d8432a}.lb.on.O{background:#45567d}.lb.on.R{background:#2e9a3f}
+.gpstog{background:#fff;border:1.5px solid var(--orange);color:var(--orange);border-radius:8px;font-size:13px;font-weight:700;padding:5px 10px;margin-left:8px;vertical-align:middle}
+.gpstog.on{background:var(--orange);color:#fff}
+.crabcard{background:var(--yellow);border:1.5px solid #c9c43a;border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.crabcard small{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.crabcard b{font-size:clamp(20px,3vw,26px);font-variant-numeric:tabular-nums}
+.phbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.phbtns .g{font-size:clamp(16px,2.4vw,20px)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.thumbs figure{margin:0;position:relative;border:1px solid #e1e3e7;border-radius:10px;overflow:hidden;background:#f4f4f5}
+.thumbs img{width:100%;height:120px;object-fit:cover;display:block;background:#e5e6e9}
+.thumbs figcaption{padding:6px 8px;font-size:13px;font-weight:700;word-break:break-all}
+.thumbs figcaption span{font-weight:400;color:var(--muted)}
+.thumbs .x{position:absolute;top:4px;right:4px;background:#fff;color:var(--red);border-radius:50%;width:32px;height:32px;font-size:20px;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.savebox{float:right;margin-left:10px;display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--green-d)}
+#savedAgo.bad{color:#fff;background:var(--red);border-radius:6px;padding:3px 8px}
+.savebtn{background:var(--green);color:#fff;border-radius:8px;font-size:14px;font-weight:700;padding:5px 12px}
+.lnote{font-size:13px;text-align:center;font-weight:700}
+.hole{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hole button{border-radius:12px;min-height:60px;font-size:20px;font-weight:700;background:#eef0f3;border:1.5px solid #b9bdc5}
+.hole button.on{background:var(--slate);border-color:var(--slate);color:#fff}
+.disc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+.pending{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#e7ecf6;color:var(--slate);border-radius:20px;padding:8px 12px;font-weight:700;font-size:14px;display:flex;gap:8px;align-items:center}
+.chip button{background:none;color:var(--slate);font-weight:900;font-size:16px;padding:0 2px}
+h2{font-size:22px;margin:22px 0 10px}
+.running{border:1px solid #e1e3e7;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.1);font-size:18px;line-height:1.5;max-height:9.5em;overflow:auto;font-variant-numeric:tabular-nums}
+.running .last{background:var(--yellow);padding:1px 4px;border-radius:4px}
+.muted{color:var(--muted)}
+
+/* additional info */
+.dis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.dis button{border-radius:12px;min-height:64px;color:#fff;font-size:clamp(16px,2.6vw,22px);font-weight:700}
+.dis .ms{background:var(--slate)}.dis .bs{background:#151515}.dis .cl{background:#ff0000}
+.dis button.on{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--green)}
+.potbanner{background:var(--bar);border-radius:10px;padding:12px 16px;font-weight:900;font-size:20px;margin:12px 0;display:flex;align-items:center;gap:12px}
+.potbanner .tri{width:52px;height:44px}
+.codes{border:1px solid #e1e3e7;border-radius:12px;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-height:330px;overflow:auto;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.code{background:#eef0f4;border:1.5px solid #b9bdc5;border-radius:9px;min-height:52px;padding:8px;font-size:15px}
+.code.on{background:var(--green);border-color:var(--green-d);color:#fff;font-weight:700}
+
+/* tags */
+.tagcard{border:1px solid #e1e3e7;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.1);display:grid;gap:12px}
+.cb{display:flex;align-items:center;gap:14px;background:none;font-weight:700;font-size:20px;padding:4px 0;text-align:left}
+.cb .chk{border-color:#888}.cb .chk.on{border-color:var(--green)}
+.tagrow{display:grid;grid-template-columns:1fr auto;gap:12px}
+.tagin{display:flex;align-items:center;border:1.5px solid #9a9da5;border-radius:10px;padding:0 16px;min-width:0}
+.tagin input{border:0;font-weight:900;font-size:24px;padding:14px 4px;text-transform:uppercase}
+.arrows{border:1.5px solid #9a9da5;border-radius:10px;display:flex;align-items:center}
+.arrows .tri{height:60px}
+
+/* modal */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(20,22,28,.45);display:grid;place-items:end center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet{background:#fff;border-radius:16px;width:min(760px,100%);max-height:88vh;overflow:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.sheet h3{margin:0 0 12px;color:var(--slate);font-size:22px}
+.sheet .form{gap:12px 14px}
+.btn-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:16px}
+.ghost{background:#eef0f3;color:var(--ink);border-radius:12px;font-weight:700;font-size:18px;min-height:54px}
+.danger{background:var(--red);color:#fff;border-radius:12px;font-weight:700;font-size:18px;min-height:54px}
+.mini{display:flex;flex-wrap:wrap;gap:8px}
+.mini button{background:#eef0f3;border:1.5px solid #c7cad0;border-radius:9px;padding:10px 12px;font-size:15px;min-width:48px}
+.mini button.on{background:var(--slate);border-color:var(--slate);color:#fff}
+
+.lockcover{position:fixed;inset:0;z-index:40;background:rgba(255,255,255,.01);display:grid;place-items:center}
+.lockcover button{background:var(--slate);color:#fff;border-radius:40px;padding:18px 28px;font-weight:700;font-size:18px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.unlockbtn{position:fixed;z-index:41;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(16px,env(safe-area-inset-right,0px));width:44px;height:44px;display:grid;place-items:center;border-radius:10px;background:#fff;color:var(--red);box-shadow:0 0 0 3px var(--red)}
+.unlockbtn svg{width:30px;height:30px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:60;background:#1b1d22;color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;max-width:calc(100% - 32px)}
+.banner{background:#fff4d6;border:1.5px solid #e2b33b;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+html.fit,html.fit body{overflow:hidden;overscroll-behavior:none;height:100%}
+
+/* compact entry screen so it fits an iPad without scrolling */
+body.scr-entry main{padding-block:8px 8px}
+@media (min-width:701px){
+  body.scr-entry .bar .wrap{padding-block:6px}
+  body.scr-entry .crumb{padding:8px 14px;margin-bottom:8px;font-size:17px}
+  body.scr-entry .display{min-height:76px}
+  body.scr-entry .display b{font-size:44px}
+  body.scr-entry .keys{margin-top:8px;padding:8px}
+  body.scr-entry .key{min-height:48px}
+  body.scr-entry .grid2{margin-top:8px;gap:10px}
+  body.scr-entry .panel{padding:8px;gap:7px}
+  body.scr-entry .c{min-height:46px}
+  body.scr-entry .c.yellow{min-height:56px}
+  body.scr-entry .limbs{padding:8px;gap:6px}
+  body.scr-entry .lb{min-height:40px}
+  body.scr-entry .mode{min-height:42px}
+  body.scr-entry .actions{margin-top:8px;gap:10px}
+  body.scr-entry .actions .g{min-height:48px;padding:8px;font-size:20px}
+  body.scr-entry h2{margin:6px 0 4px;font-size:18px}
+  body.scr-entry .running{padding:6px 14px;font-size:16px;line-height:1.45;max-height:3.4em}
+  body.scr-entry #acomment{min-height:44px;padding:10px 14px}
+}
+@media (max-width:700px){
+  .actions{grid-template-columns:1fr 1fr}
+  .actions.three{grid-template-columns:repeat(3,1fr)}
+  .actions .g{font-size:17px;min-height:52px;padding:12px 6px}
+  .top{grid-template-columns:1fr 1fr;grid-template-areas:"d d" "e m" "p n"}
+  .top .emptybtn{grid-area:e;min-height:54px}.top .meshbtn{grid-area:m}.top .display{grid-area:d}.top .potbox{grid-area:p}.top .enter{grid-area:n;min-height:60px}
+  .keys{grid-template-columns:repeat(5,1fr)}
+  .key.tall{grid-row:auto}
+  .key[data-k="U"]{order:20;grid-column:span 2}.key[data-k="."]{order:21}.key[data-k="DEL"]{order:22;grid-column:span 2}
+  .grid2{grid-template-columns:1fr}
+  .form{grid-template-columns:repeat(2,1fr)}
+  .f,.f.w2{grid-column:span 1}.f.w6,.sec{grid-column:span 2}
+  .f.posf{grid-column:span 2}
+  .codes{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="layer"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- reference lists ---------- */
+const SURVEYS=["research","industry"];
+const LOCS=["Carnarvon","Kalbarri"];
+const POT_TYPES=["Standard (Elvinco)","Meshed Pot","Experimental Pot","Catchpot","Other"];
+const POT_SHORT={"Standard (Elvinco)":"Std","Meshed Pot":"Mesh","Experimental Pot":"Exp","Catchpot":"Catch","Other":"Other"};
+const MESH="Meshed Pot";
+const INFO_CODES=["Octopus sp.","Evidence of octopus in pot","Starfish sp.","Damaged pot","Other (see remarks)"];
+const LIMBS=["L1","L2","L3","L4","L5","R1","R2","R3","R4","R5"];
+const LIMB_MODES=[["N","New"],["O","Old"],["R","Regen"]];
+const DISCS=[["DISC","Disc"],["OLDDISC","Old Damage Disc"],["NEWDISC","New Damage Disc"]];
+const DISC_LABEL=Object.fromEntries(DISCS);
+const LEN_MIN=50, LEN_MAX=220; // carapace length sanity range, mm
+
+/* ---------- storage ---------- */
+const KEY="crabSurvey.v1";
+let lastSave=0,lastBackup=0,bkT=null,fromLS=false;
+let storageOK=true;
+let S=load();
+function blank(){return{headers:[],activeId:null,nextId:1,nextAid:1,emailTo:"",defaults:{sex:"M",mature:false,shell:"2"},limbMode:"O",wct:false};}
+function load(){
+  try{const t=localStorage.getItem(KEY);if(t){const s=JSON.parse(t);if(s&&Array.isArray(s.headers)){fromLS=true;return s;}}}
+  catch(e){storageOK=false;}
+  return seed();
+}
+function save(){
+  try{S.draft=U.draft;S.draftIsEdit=!!S.pending;}catch(e){}
+  S.savedAt=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;lastSave=S.savedAt;}catch(e){storageOK=false;}
+  clearTimeout(bkT);bkT=setTimeout(backupNow,1500);
+}
+/* second copy in IndexedDB, in case the first is lost or can't be written */
+let BK=null;
+function bdb(){return BK||(BK=new Promise((res,rej)=>{try{const r=indexedDB.open("crabBackup",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv",{keyPath:"k"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}}));}
+async function backupNow(){
+  clearTimeout(bkT);
+  try{const d=await bdb();await new Promise((res,rej)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put({k:"state",json:JSON.stringify(S),savedAt:S.savedAt||Date.now()});t.oncomplete=res;t.onerror=()=>rej(t.error);});lastBackup=Date.now();return true;}
+  catch(e){return false;}
+}
+async function readBackup(){try{const d=await bdb();return await new Promise((res,rej)=>{const t=d.transaction("kv","readonly");const g=t.objectStore("kv").get("state");g.onsuccess=()=>res(g.result||null);g.onerror=()=>rej(g.error);});}catch(e){return null;}}
+function agoText(t){if(!t)return"not yet";const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<60?s+" s ago":s<3600?Math.floor(s/60)+" min ago":Math.floor(s/3600)+" h ago";}
+function saveBadge(){return'<span class="savebox"><span id="savedAgo"'+(storageOK?'':' class="bad"')+'>'+(storageOK?(lastSave?"Saved "+agoText(lastSave):"Not saved yet"):"NOT SAVED")+'</span><button class="savebtn" data-act="saveNow">💾 Save</button></span>';}
+restorePending();
+function seed(){
+  const s=blank();
+  if(true)return s;
+  const h=newHeader(s,{date:today(),boat:"Example boat",survey:"research",location:"Carnarvon",lineNo:"1",firstPot:"1",person:"BH",soak:"3",
+    setStartLat:"-24 59.544",setStartLon:"112 09.714",setEndLat:"-24 59.628",setEndLon:"112 05.814",setStartDepth:"203",comment:"Example data — delete this line before real use"});
+  h.example=true;
+  h.animals.push(emptyRow(s,h,1));
+  const add=(pot,o)=>h.animals.push(Object.assign(makeAnimal(s,h,pot,freshDraft()),o));
+  add(2,{len:"136",sex:"M",shell:"3",limbs:{L2:"O",R4:"O"},tag:{kind:"new",no:"M800",no2:""},wct:true});
+  add(2,{len:"121",sex:"F",mature:true,shell:"2",berry:"3",tag:{kind:"new",no:"M801",no2:""},wct:true});
+  add(3,{len:"100",sex:"F",mature:true,shell:"1",soft:true,limbs:{R1:"R"}});
+  h.curPot=3;h.lastTag={t1:"M801",t2:""};
+  s.activeId=h.id;
+  return s;
+}
+function newHeader(s,f){
+  const h=Object.assign({id:s.nextId++,date:today(),boat:"",survey:"research",location:"",lineNo:"",firstPot:"1",potType:POT_TYPES[0],person:"",soak:"",timeStart:"",
+    setStartLat:"",setStartLon:"",setEndLat:"",setEndLon:"",setStartDepth:"",setEndDepth:"",
+    haulStartLat:"",haulStartLon:"",haulEndLat:"",haulEndLon:"",haulStartDepth:"",haulEndDepth:"",comment:""},f);
+  h.animals=[];h.pots={};h.curPot=parseInt(h.firstPot,10)||1;h.lastTag={t1:"",t2:""};h.seq=0;
+  s.headers.unshift(h);
+  return h;
+}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fmtDate(iso){if(!iso)return"";const[y,m,d]=iso.split("-");return d+"/"+m+"/"+y;}
+function csvDate(iso){if(!iso)return"";const[y,m,d]=iso.split("-");return(+d)+"/"+m+"/"+y;} // 8/08/2021, like the old sheet
+function active(){return S.headers.find(h=>h.id===S.activeId)||null;}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* ---------- crab model ---------- */
+function freshDraft(){return{len:"",sex:"",mature:false,shell:"",berry:"",soft:false,dead:false,limbs:{},disc:[],tag:null,wct:false,disease:[],comment:"",def:false};}
+function makeAnimal(s,h,pot,d){
+  h.seq=(h.seq||0)+1;
+  const g=gpsFix();
+  return{id:h.id+"-"+h.seq+"-"+Date.now().toString(36),aid:(s.nextAid=(s.nextAid||1)+1)-1,lat:g.lat,lon:g.lon,pot:pot,potType:potTypeOf(h,pot),empty:false,
+    len:d.len,sex:d.sex,mature:!!d.mature,matN:false,shell:d.shell,berry:d.berry,soft:!!d.soft,dead:!!d.dead,limbs:Object.assign({},d.limbs),disc:d.disc.slice(),
+    tag:d.tag?Object.assign({},d.tag):null,wct:!!d.wct,disease:d.disease.slice(),comment:d.comment,t:new Date().toISOString()};
+}
+function emptyRow(s,h,pot){
+  const a=makeAnimal(s,h,pot,freshDraft());a.empty=true;a.id+="-e";return a;
+}
+function potTypeOf(h,pot){const p=h.pots[pot];return(p&&p.potType)||h.potType;}
+function limbText(l){
+  const by={N:[],O:[],R:[]};LIMBS.forEach(k=>{if(l&&l[k])by[l[k]].push(k);});
+  return LIMB_MODES.filter(([m])=>by[m].length).map(([m,lab])=>lab+" "+by[m].join(" ")).join("; ");
+}
+function limbList(l,m){return LIMBS.filter(k=>l&&l[k]===m).join(", ");} // e.g. "L2, R5"
+function limbCode(l){return LIMBS.filter(k=>l&&l[k]).map(k=>k+l[k]).join(", ");} // e.g. "L2N, L5N, R1R"
+function animalText(a){
+  if(a.empty)return"Pot "+a.pot+" EMPTY"+(a.potType===MESH?" (mesh)":"");
+  const p=[a.len==="U"?"Unk":a.len,{M:"Male",F:"Female"}[a.sex]||"Sex?"];
+  if(a.mature)p.push("Mature");if(a.matN)p.push("Immature");
+  if(a.shell)p.push("SS"+a.shell);if(a.berry)p.push("Berry "+a.berry);
+  if(a.soft)p.push("Soft");if(a.dead)p.push("Dead");
+  const lc=limbCode(a.limbs);if(lc)p.push(lc);
+  a.disc.forEach(x=>p.push(DISC_LABEL[x]));
+  if(a.tag)p.push((a.tag.kind==="new"?"Tag ":"Recap ")+a.tag.no+(a.tag.no2?"/"+a.tag.no2:"")+(a.tag.hole?" ("+a.tag.hole.toLowerCase()+" hole)":""));
+  if(a.wct)p.push("wct");if(a.recapCmt)p.push("recapture");
+  (a.disease||[]).forEach(x=>p.push(x));
+  return p.join(", ");
+}
+function restorePending(){const p=S.pending;if(!p)return;const h=S.headers.find(x=>x.id===p.hid);if(h)h.animals.push(p.a);S.pending=null;}
+
+/* ---------- UI state ---------- */
+const U={screen:"trips",editHeaderId:null,emailSel:new Set(),locked:false,draft:freshDraft(),warn:null,confirmLen:null,
+  tagKind:null,tagNo:"",tagNo2:"",infoPot:null,errors:{}};
+if(S.draft&&!S.draftIsEdit)U.draft=Object.assign(freshDraft(),S.draft);
+
+const I={
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6l1 2h4v2H4V4h4l1-2zM5 8h14l-1.2 13.2A2 2 0 0 1 15.8 23H8.2a2 2 0 0 1-2-1.8L5 8zm4 3v8h2v-8H9zm4 0v8h2v-8h-2z"/></svg>',
+  unlock:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7a5 5 0 0 0-9.9-1l2 .5A3 3 0 0 1 15 7v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1zm-5 5a1.5 1.5 0 0 1 .8 2.8V19h-1.6v-2.2A1.5 1.5 0 0 1 12 14z"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7A5 5 0 0 0 7 7v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1zM9 7a3 3 0 0 1 6 0v2H9V7zm3 7a1.5 1.5 0 0 1 .8 2.8V19h-1.6v-2.2A1.5 1.5 0 0 1 12 14z"/></svg>',
+  down:'<svg viewBox="0 0 52 46"><path d="M2 2h48L26 44z"/></svg>',
+  up:'<svg viewBox="0 0 52 46"><path d="M26 2l24 42H2z"/></svg>'
+};
+
+/* ---------- shell ---------- */
+const app=document.getElementById("app"),layer=document.getElementById("layer");
+function bar(title,left,extra){
+  return'<div class="bar"><div class="wrap">'+
+    (left?'<button class="icon-btn" data-act="'+left.act+'" aria-label="'+left.label+'">'+I[left.icon]+'</button>':'')+
+    '<h1>'+esc(title)+'</h1>'+(extra||"")+
+    '<button class="icon-btn lock" data-act="lock" aria-label="Lock screen">'+I.unlock+'</button></div></div>';
+}
+function crumb(h){return'<div class="crumb">'+esc(fmtDate(h.date))+', Location: '+esc(h.location||"—")+', Line No: '+esc(h.lineNo||"—")+'</div>';}
+function render(){
+  if(U.screen==="entry")gpsStart();
+  const y=window.scrollY;const keep=U._keepScroll;U._keepScroll=false;
+  const f={trips:rTrips,header:rHeader,entry:rEntry,full:rFull,info:rInfo,tag:rTag}[U.screen]||rTrips;
+  document.body.className="scr-"+U.screen;
+  app.innerHTML=f();
+  if(U.screen==="info")loadThumbs();
+  renderLayer();
+  if(keep)window.scrollTo(0,y);
+  fitCheck();
+}
+function go(screen){if(S.pending&&!/entry|tag|info/.test(screen)){restorePending();U.draft=freshDraft();save();}U.screen=screen;if(screen==="entry")gpsStart();window.scrollTo(0,0);render();}
+function stay(){U._keepScroll=true;render();}
+
+/* ---------- LINES ---------- */
+function rTrips(){
+  const rows=S.headers.map(h=>{
+    const pots=new Set(h.animals.map(a=>a.pot)).size;
+    const crabs=h.animals.filter(a=>!a.empty);
+    const tagged=crabs.filter(a=>a.tag).length;
+    return'<tr class="tap'+(h.id===S.activeId?" active":"")+'" data-act="activate" data-id="'+h.id+'">'+
+      '<td class="num">'+(h.id===S.activeId?"✔︎":"")+'</td>'+
+      '<td>'+esc(fmtDate(h.date))+'</td><td>'+esc(h.boat)+(h.example?' <span class="muted">(example)</span>':'')+'</td><td>'+esc(h.location)+'</td>'+
+      '<td class="num">'+esc(h.lineNo)+'</td><td class="num">'+pots+'</td><td class="num">'+crabs.length+'</td><td class="num">'+tagged+'</td>'+
+      '<td class="num"><button data-act="emailsel" data-id="'+h.id+'" aria-label="Select to email" style="background:none;padding:6px"><span class="chk'+(U.emailSel.has(h.id)?" on":"")+'"></span></button></td></tr>';
+  }).join("");
+  const n=U.emailSel.size;
+  return bar("LINES",null,'<button class="icon-btn trash" data-act="delsel" aria-label="Delete selected lines">'+I.trash+'</button>')+
+    '<main class="wrap">'+
+    (storageOK?"":'<div class="banner">This device is blocking storage, so data will be lost if the page reloads. Email your data before closing.</div>')+
+    '<div class="tablebox"><table><thead><tr><th class="num">Active<br>Header</th><th>Date</th><th>Boat</th><th>Location</th><th class="num">Line No</th><th class="num">Pots<br>Recorded</th><th class="num">Crabs</th><th class="num">Tagged</th><th class="num">Select<br>to Email</th></tr></thead><tbody>'+
+    (rows||'<tr><td colspan="9" class="muted" style="white-space:normal;padding:24px">No lines yet. Tap Add Header to start a line.</td></tr>')+
+    '</tbody></table></div>'+
+    '<p class="muted" style="font-size:14px">Tap a row to make it the active line. Tick lines, then tap Email: all ticked lines go in one CSV, like the old catch sheet'+(n?' ('+n+' selected)':'')+'.</p>'+
+    '<div class="f w6" style="max-width:560px;margin-top:8px"><label for="emailto"><b>Send to</b></label><input id="emailto" data-in="emailto" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="'+esc(S.emailTo||"")+'" placeholder="name@dpird.wa.gov.au">'+(U.errors.emailTo?'<span class="err">'+U.errors.emailTo+'</span>':'')+'</div>'+
+    '</main><div class="stickyfoot"><div class="wrap"><div class="actions">'+
+    '<button class="g" data-act="addHeader">Add Header</button>'+
+    '<button class="g" data-act="editHeader"'+(active()?"":" disabled")+'>Edit Header</button>'+
+    '<button class="g" data-act="email">Email'+(n?' ('+n+')':'')+'</button>'+
+    '<button class="g" data-act="toEntry"'+(active()?"":" disabled")+'>Data Entry</button></div></div></div>';
+}
+
+/* ---------- HEADER ---------- */
+const HF=["date","boat","survey","location","lineNo","firstPot","potType","person","soak","timeStart",
+  "setStartLat","setStartLon","setEndLat","setEndLon","setStartDepth","setEndDepth",
+  "haulStartLat","haulStartLon","haulEndLat","haulEndLon","haulStartDepth","haulEndDepth","comment"];
+function rHeader(){
+  const h=U.editHeaderId?S.headers.find(x=>x.id===U.editHeaderId):null;
+  const v=h||U.headerDraft;const E=U.errors;
+  const opt=(list,val,ph)=>(ph?'<option value="">'+ph+'</option>':'')+list.map(o=>'<option'+(o===val?" selected":"")+'>'+esc(o)+'</option>').join("");
+  const fld=(id,label,cls,inner,err)=>'<div class="f '+(cls||"")+'"><label for="'+id+'">'+label+'</label>'+inner+(err?'<span class="err">'+err+'</span>':'')+'</div>';
+  const inp=(id,val,type,mode,ph,extra)=>'<input id="'+id+'" name="'+id+'" type="'+(type||"text")+'"'+(mode?' inputmode="'+mode+'"':'')+' value="'+esc(val)+'" placeholder="'+(ph||"Enter here")+'"'+(extra||"")+'>';
+  const unit=(id,val,u)=>'<div class="unit">'+inp(id,val,"text","decimal")+'<span>'+u+'</span></div>';
+  const pos=(k,label)=>fld(k+"Lat",label,"posf",'<div class="pos">'+inp(k+"Lat",v[k+"Lat"],"text","text","Lat  -24 59.544",' autocomplete="off"')+inp(k+"Lon",v[k+"Lon"],"text","text","Long  112 09.714",' autocomplete="off"')+'<button type="button" class="gpsb" data-act="gpsFill" data-k="'+k+'">Use GPS</button></div>',E[k]);
+  const otherLoc=!!v.location&&!LOCS.includes(v.location);
+  return bar(h?"EDIT HEADER":"ADD HEADER",{act:"backTrips",icon:"back",label:"Back"})+
+  '<main class="wrap"><form id="hform" class="form" autocomplete="off">'+
+  fld("date","Date","",inp("date",v.date,"date"),E.date)+
+  fld("boat","Boat","",inp("boat",v.boat,"text","","Boat name and number"),E.boat)+
+  fld("survey","Research / Industry","",'<select id="survey" name="survey">'+SURVEYS.map(o=>'<option value="'+o+'"'+(o===v.survey?" selected":"")+'>'+(o[0].toUpperCase()+o.slice(1))+'</option>').join("")+'</select>')+
+  fld("location","Location","",'<select id="location" name="location" data-chg="loc">'+opt(LOCS,otherLoc?"":v.location,"Select location")+'<option value="__other"'+(otherLoc?" selected":"")+'>Other (type it)…</option></select><input id="locOther" name="locOther" placeholder="Type location" value="'+(otherLoc?esc(v.location):"")+'" style="margin-top:8px;'+(otherLoc?"":"display:none")+'">',E.location)+
+  fld("lineNo","Line No","w2",inp("lineNo",v.lineNo,"text","numeric"),E.lineNo)+
+  fld("firstPot","First Pot No","w2",inp("firstPot",v.firstPot,"text","numeric"),E.firstPot)+
+  fld("person","Person Measuring","w2",inp("person",v.person,"text","","Initials",' autocapitalize="characters"'))+
+  fld("potType","Default Pot Type","",'<select id="potType" name="potType">'+opt(POT_TYPES,v.potType)+'</select>')+
+  fld("soak","Soak Time","w2",inp("soak",v.soak,"text","decimal"))+
+  fld("timeStart","Time Start","w2",inp("timeStart",v.timeStart,"time"))+
+  '<div class="sec">Set</div>'+
+  pos("setStart","Set Start Position")+pos("setEnd","Set End Position")+
+  fld("setStartDepth","Set Start Depth","",unit("setStartDepth",v.setStartDepth,"fm"))+
+  fld("setEndDepth","Set End Depth","",unit("setEndDepth",v.setEndDepth,"fm"))+
+  '<div class="sec">Haul</div>'+
+  pos("haulStart","Haul Start Position")+pos("haulEnd","Haul End Position")+
+  fld("haulStartDepth","Haul Start Depth","",unit("haulStartDepth",v.haulStartDepth,"fm"))+
+  fld("haulEndDepth","Haul End Depth","",unit("haulEndDepth",v.haulEndDepth,"fm"))+
+  '<p class="hint" style="grid-column:1/-1;margin:-4px 0 0">Positions are degrees and decimal minutes, e.g. -24 59.544 and 112 09.714. Tap Use GPS on deck to fill from the iPad.</p>'+
+  fld("comment","Comment","w6",'<textarea id="comment" name="comment" placeholder="Type here">'+esc(v.comment)+'</textarea>')+
+  '</form></main><div class="stickyfoot"><div class="wrap"><div class="actions one"><button class="g" data-act="saveHeader">Save</button></div></div></div>';
+}
+function readHeaderForm(){
+  const f=document.getElementById("hform");const o={};
+  HF.forEach(k=>{o[k]=(f.elements[k].value||"").trim();});
+  if(o.location==="__other")o.location=(f.elements.locOther.value||"").trim();
+  ["setStart","setEnd","haulStart","haulEnd"].forEach(k=>{o[k+"Lat"]=normPos(o[k+"Lat"]);o[k+"Lon"]=normPos(o[k+"Lon"]);});
+  return o;
+}
+function normPos(s){return s.replace(/\s+/g," ").trim();}
+function posOK(s){return!s||/^-?\d{1,3}\s\d{1,2}(\.\d+)?$/.test(s);}
+function validateHeader(o){
+  const e={};
+  if(!o.date)e.date="Enter the date.";
+  if(!o.boat)e.boat="Enter the boat.";
+  if(!o.location)e.location="Choose a location.";
+  if(!/^\d+$/.test(o.lineNo))e.lineNo="Whole number.";
+  if(!/^\d+$/.test(o.firstPot))e.firstPot="Whole number.";
+  ["setStart","setEnd","haulStart","haulEnd"].forEach(k=>{if(!posOK(o[k+"Lat"])||!posOK(o[k+"Lon"]))e[k]="Use degrees, space, minutes, e.g. -24 59.544";});
+  return e;
+}
+
+/* ---------- DATA ENTRY ---------- */
+function rEntry(){
+  const h=active();if(!h){U.screen="trips";return rTrips();}
+  const d=U.draft;
+  const key=(k,l,cls)=>'<button class="key '+(cls||"")+'" data-act="key" data-k="'+k+'">'+l+'</button>';
+  const cb=(act,k,label,cls,on,sub)=>'<button class="c '+cls+(on?" on":"")+'" data-act="'+act+'" data-k="'+k+'">'+label+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
+  const mesh=potTypeOf(h,h.curPot)===MESH;
+  const anim=h.animals.filter(a=>a.pot===h.curPot).reverse();
+  const running=anim.slice(0,40).map((a,i)=>'<span'+(i===0?' class="last"':'')+'>P'+a.pot+' '+esc(animalText(a).replace(/^Pot \d+ /,""))+'</span>').join(" / ");
+  const chips=(d.tag?'<span class="chip">'+(d.tag.kind==="new"?"New tag ":"Recapture ")+esc(d.tag.no+(d.tag.no2?" / "+d.tag.no2:"")+(d.tag.hole?" · "+d.tag.hole.toLowerCase()+" hole":""))+(d.wct?" · wct":"")+'<button data-act="rmtag" aria-label="Remove tag">×</button></span>':'')+
+    d.disease.map(x=>'<span class="chip">'+esc(x)+'<button data-act="rmdis" data-k="'+esc(x)+'" aria-label="Remove">×</button></span>').join("");
+  const pinfo=h.pots[h.curPot];
+  return bar("DATA ENTRY",{act:"backTrips",icon:"back",label:"Back"})+
+  '<main class="wrap">'+crumb(h).replace('<div class="crumb">','<div class="crumb">'+saveBadge()).replace("</div>"," "+gpsBadge()+"</div>")+
+  '<div class="top">'+
+    '<button class="emptybtn" data-act="emptyPot">Empty Pot</button>'+
+    '<button class="meshbtn'+(mesh?" on":"")+'" data-act="mesh" aria-pressed="'+mesh+'">Mesh Pot</button>'+
+    '<div class="display" aria-live="polite"><b>'+(d.len===""?'<span class="muted" style="font-weight:400;font-size:20px">Length mm</span>':esc(d.len==="U"?"Unknown":d.len))+'</b><button class="clr" data-act="clearLen">Clear</button></div>'+
+    '<div class="potbox"><button class="tri" data-act="potUp" aria-label="Next pot">'+I.up+'</button><div class="lbl">Pot No.<b>'+h.curPot+'</b></div><button class="tri" data-act="potDown" aria-label="Previous pot">'+I.down+'</button></div>'+
+    '<button class="enter" data-act="enter">Enter</button>'+
+  '</div>'+
+  (S.pending?'<div class="warn" style="display:flex;gap:12px;align-items:center;justify-content:space-between;background:#e7ecf6;border-color:var(--slate)"><span>Editing the last crab (pot '+S.pending.a.pot+'). Change anything, then tap Enter to save it back.</span><button class="ghost" data-act="cancelEdit" style="min-height:44px;padding:0 14px;font-size:16px">Cancel edit</button></div>':'')+
+  (U.warn?'<div class="warn">'+esc(U.warn)+'</div>':'')+
+  '<div class="keys">'+key("U","Unknown","small tall")+["1","2","3","4","5"].map(n=>key(n,n)).join("")+key(".",".","tall")+key("DEL","Delete","small tall")+["6","7","8","9","0"].map(n=>key(n,n)).join("")+'</div>'+
+  '<div class="grid2">'+
+    '<div style="display:grid;gap:10px">'+
+      '<div class="panel p2">'+
+        cb("sex","M","Male","red",d.sex==="M")+cb("sex","F","Female","red",d.sex==="F")+
+        cb("mature","Y","Mature","grey span2",d.mature)+
+        cb("def","1","Default","yellow span2",d.def,defLabel())+
+        cb("soft","Y","Soft","grey",d.soft,"sets shell state 1")+cb("dead","Y","Dead","grey",d.dead)+
+      '</div>'+
+      '<div class="panel p2"><div class="colh">Berry</div><div class="colh">Shell</div>'+
+        cb("berry","1","1 - Early Spawn","o1",d.berry==="1")+cb("shell","1","Shell state 1","s1",d.shell==="1")+
+        cb("berry","2","2 - Mid Spawn","o2",d.berry==="2")+cb("shell","2","Shell state 2","s2",d.shell==="2")+
+        cb("berry","3","3 - Late Spawn","o3",d.berry==="3")+cb("shell","3","Shell state 3","s3",d.shell==="3")+
+      '</div>'+
+    '</div>'+
+    '<div style="display:grid;gap:10px">'+
+      '<div class="limbs"><div class="lgrid">'+[0,1,2,3,4].map(i=>[LIMBS[i],LIMBS[i+5]].map(k=>'<div class="lrow"><b>'+k+'</b>'+LIMB_MODES.map(([m,l])=>'<button class="lb '+m+(d.limbs[k]===m?" on":"")+'" data-act="limb" data-k="'+k+'" data-m="'+m+'" aria-label="'+k+' '+l+'">'+l+'</button>').join("")+'</div>').join("")).join("")+'</div>'+
+        '<div class="lnote">Tap a lit button again to clear that limb.</div>'+
+      '</div>'+
+      '<div class="disc">'+DISCS.map(([k,l],i)=>cb("disc",k,l,i===2?"amber":"grey",d.disc.includes(k))).join("")+'</div>'+
+    '</div>'+
+  '</div>'+
+  (chips?'<div class="pending">'+chips+'</div>':'')+
+  '<div class="actions"><button class="g" data-act="toInfo">Additional Info'+(pinfo&&(pinfo.codes.length||pinfo.remarks||(pinfo.photos||[]).length)?" ✓":"")+'</button><button class="g" data-act="toRecap">Tag Recapture</button><button class="g" data-act="toNewTag">New Tag</button><button class="g" data-act="editLast"'+(h.animals.length?"":" disabled")+'>Edit Last Crab</button></div>'+
+  '<h2>Running List <span class="muted" style="font-size:15px;font-weight:400">pot '+h.curPot+' · '+anim.filter(a=>!a.empty).length+' crabs · line total '+h.animals.filter(a=>!a.empty).length+'</span></h2>'+
+  '<div class="running">'+(running||'<span class="muted">No data found for this pot.</span>')+'</div>'+
+  '<div class="actions three"><button class="g" data-act="toFull">Full List</button><button class="g" data-act="editHeader">Header</button><button class="g" data-act="setDefault">Set/Edit Default</button></div>'+
+  '<textarea id="acomment" data-in="acomment" aria-label="Crab comment" placeholder="Comment (for the next crab)" style="margin-top:10px">'+esc(d.comment)+'</textarea>'+
+  '</main>';
+}
+function defLabel(){const d=S.defaults;return[{M:"Male",F:"Female"}[d.sex]||"",d.mature?"Mature":"",d.shell?"Shell "+d.shell:""].filter(Boolean).join(", ");}
+
+function pressKey(k){
+  const d=U.draft;U.warn=null;U.confirmLen=null;
+  if(k==="U"){d.len="U";return;}
+  if(k==="DEL"){d.len=d.len==="U"?"":d.len.slice(0,-1);return;}
+  if(d.len==="U")d.len="";
+  if(k==="."){if(d.len.includes(".")||d.len==="")return;d.len+=".";return;}
+  if(d.len.replace(".","").length>=4)return;
+  if(d.len.includes(".")&&d.len.split(".")[1].length>=1)return;
+  d.len+=k;
+}
+function commit(){
+  const h=active();const d=U.draft;
+  if(d.len===""){U.warn="Enter a length (or tap Unknown) first.";return false;}
+  if(!d.sex){U.warn="Choose Male, Female or Default, then tap Enter.";return false;}
+  if(d.len!=="U"){
+    const n=parseFloat(d.len);
+    if(isNaN(n)){U.warn="That length isn't a number.";return false;}
+    if((n<LEN_MIN||n>LEN_MAX)&&U.confirmLen!==d.len){U.confirmLen=d.len;U.warn="Check length: "+d.len+" mm is outside "+LEN_MIN+"–"+LEN_MAX+" mm. Tap Enter again to keep it.";return false;}
+  }
+  const na=makeAnimal(S,h,h.curPot,d);
+  if(S.pending){S.nextAid--;Object.assign(na,{aid:S.pending.a.aid,lat:S.pending.a.lat,lon:S.pending.a.lon,t:S.pending.a.t,matN:S.pending.a.matN&&!d.mature,photos:(S.pending.a.photos||[]).slice(),recapCmt:!!(S.pending.a.recapCmt&&na.tag&&na.tag.kind==="recap")});S.pending=null;}
+  h.animals.push(na);
+  U.draft=freshDraft();U.warn=null;U.confirmLen=null;save();
+  toast("Pot "+na.pot+": "+animalText(na));
+  return true;
+}
+
+/* ---------- FULL LIST ---------- */
+function rFull(){
+  const h=active();const last=h.animals.length-1;
+  const c=v=>'<td class="num">'+esc(v||"-")+'</td>';
+  const rows=h.animals.map((a,i)=>'<tr class="tap'+(i===last?" hl":"")+'" data-act="editAnimal" data-i="'+i+'"><td class="num">'+a.pot+'</td><td class="num" title="'+esc(a.potType)+'">'+esc(POT_SHORT[a.potType]||a.potType)+'</td>'+
+    (a.empty?'<td class="num">EMPTY</td>'+c()+c()+c()+c()+c()+c()+c()+c()+c()+c():
+    c(a.len==="U"?"Unk":a.len)+c(a.sex)+c(a.mature?"Y":a.matN?"N":"")+c(a.shell)+c(a.berry)+'<td>'+esc(limbCode(a.limbs)||"-")+'</td>'+c(a.soft?"Y":"")+c(a.dead?"Y":"")+'<td>'+esc(a.disc.map(x=>DISC_LABEL[x]).join(", ")||"-")+'</td><td>'+esc(a.tag?(a.tag.kind==="new"?"N ":"R ")+a.tag.no+(a.tag.no2?" / "+a.tag.no2:"")+(a.tag.hole?" ("+a.tag.hole+" hole)":""):"-")+'</td>')+
+    '<td>'+esc([a.wct?"wct":"",a.recapCmt?"recapture":"",...(a.disease||[]),...(a.photos||[]).map(x=>"Photo "+x),a.comment].filter(Boolean).join("; ")||"-")+'</td></tr>').join("");
+  return bar("FULL LIST",{act:"toEntry",icon:"back",label:"Back"})+
+  '<main class="wrap">'+crumb(h)+'<p class="muted" style="margin:0 0 10px;font-size:14px">Tap any row to edit or delete it.</p>'+
+  '<div class="tablebox" id="fulltable" style="max-height:70vh;overflow:auto"><table><thead><tr><th class="num">POT</th><th class="num">TYPE</th><th class="num">LENGTH</th><th class="num">SEX</th><th class="num">MATURE</th><th class="num">SHELL</th><th class="num">BERRY</th><th>LIMBS</th><th class="num">SOFT</th><th class="num">DEAD</th><th>DISC</th><th>TAG</th><th>COMMENT</th></tr></thead><tbody>'+
+  (rows||'<tr><td colspan="13" class="muted">Nothing entered on this line yet.</td></tr>')+'</tbody></table></div>'+
+  '</main><div class="stickyfoot"><div class="wrap"><div class="actions three"><button class="g" data-act="toEntry">Data Entry</button><button class="g" data-act="editHeader">Header</button><button class="g" data-act="editLast"'+(h.animals.length?"":" disabled")+'>Edit Last</button></div></div></div>';
+}
+
+/* ---------- ADDITIONAL INFO (per pot) ---------- */
+function potInfo(h,p){return h.pots[p]||(h.pots[p]={codes:[],potType:h.potType,remarks:""});}
+function setPotType(h,p,t){potInfo(h,p).potType=t;h.animals.forEach(a=>{if(a.pot===p)a.potType=t;});}
+function rInfo(){
+  const h=active();const p=U.infoPot;const pi=potInfo(h,p);
+  const potNos=[...new Set([...h.animals.map(a=>a.pot),...Object.keys(h.pots).map(Number),p])].sort((a,b)=>a-b);
+  return bar("ADDITIONAL INFO",{act:"toEntry",icon:"back",label:"Back"})+
+  '<main class="wrap">'+crumb(h)+
+  '<div class="potbanner"><button class="tri" data-act="infoPotDown" aria-label="Previous pot">'+I.down+'</button>Pot #'+p+'<button class="tri" data-act="infoPotUp" aria-label="Next pot">'+I.up+'</button></div>'+
+  '<div class="codes">'+INFO_CODES.map((c,i)=>'<button class="code'+(pi.codes.includes(i+1)?" on":"")+'" data-act="code" data-k="'+(i+1)+'">'+(i+1)+'.'+esc(c)+'</button>').join("")+'</div>'+
+  photoSection(h,p)+
+  '<div class="f w6" style="margin-top:16px"><label for="ptype">Pot Type</label><select id="ptype" data-chg="ptype">'+POT_TYPES.map(o=>'<option'+(o===pi.potType?" selected":"")+'>'+esc(o)+'</option>').join("")+'</select></div>'+
+  '<div class="f w6" style="margin-top:12px"><label for="premark">Remarks</label><input id="premark" data-in="premark" value="'+esc(pi.remarks)+'" placeholder="e.g. Logger 9, 1x octopus bycatch"></div>'+
+  '<div class="tablebox" style="margin-top:16px"><table><thead><tr><th class="num">Active</th><th class="num">Pot No</th><th>Pot Type</th><th>Additional Info</th><th>Remarks</th></tr></thead><tbody>'+
+  potNos.map(n=>{const x=h.pots[n];return'<tr class="tap" data-act="infoPick" data-p="'+n+'"><td class="num" style="color:var(--green);font-size:22px">'+(n===p?"✔︎":"")+'</td><td class="num">'+n+'</td><td>'+esc(potTypeOf(h,n))+'</td><td style="white-space:normal">'+esc(x&&x.codes.length?x.codes.map(c=>c+"."+INFO_CODES[c-1]).join(", "):"-")+'</td><td style="white-space:normal">'+esc(x&&x.remarks||"")+'</td></tr>';}).join("")+
+  '</tbody></table></div></main><div class="stickyfoot"><div class="wrap"><div class="actions one"><button class="g" data-act="toEntry">Done</button></div></div></div>';
+}
+
+/* ---------- TAGS ---------- */
+function rTag(){
+  const h=active();const recap=U.tagKind==="recap";
+  const row=(id,val,ph,up,dn)=>'<div class="tagrow"><div class="tagin"><input id="'+id+'" data-in="'+id+'" value="'+esc(val)+'" autocapitalize="characters" autocomplete="off" placeholder="'+ph+'"></div>'+
+    '<div class="arrows"><button class="tri" data-act="'+dn+'" aria-label="Down">'+I.down+'</button><button class="tri" data-act="'+up+'" aria-label="Up">'+I.up+'</button></div></div>';
+  const a=h.animals[U.tagIdx];
+  return bar(recap?"TAG RECAPTURE":"NEW TAG",{act:"toEntry",icon:"back",label:"Back"})+
+  '<main class="wrap">'+crumb(h)+
+  '<div class="crabcard"><small>'+(recap?"Recapture for":"Tagging")+' the crab you just entered'+(U.tagIdx!==h.animals.length-1?" (last crab, before the empty pot)":"")+'</small><b>Pot '+a.pot+' · '+esc(animalText(Object.assign({},a,{tag:null,wct:false})))+'</b></div>'+
+  (a.tag?'<div class="warn" style="margin:0 0 12px">This crab already has '+(a.tag.kind==="new"?"tag ":"recapture ")+esc(a.tag.no+(a.tag.no2?" / "+a.tag.no2:""))+'. Saving replaces it.</div>':'')+
+  '<div class="tagcard">'+
+    '<label for="tagno" style="font-size:15px;font-weight:700">'+(recap?"Recaptured tag number":"Tag number")+'</label>'+row("tagno",U.tagNo,recap?"Type tag number":"M800","tagUp","tagDown")+
+    (U.errors.tag?'<span class="err">'+U.errors.tag+'</span>':'')+
+    '<label for="tagno2" style="font-size:15px;font-weight:700;margin-top:6px">Second tag (double tag) <span class="muted" style="font-weight:400">— optional, goes in KimTag</span></label>'+row("tagno2",U.tagNo2,"Leave blank if single tag","tag2Up","tag2Down")+
+  '</div>'+
+  (recap?'<div class="tagcard" style="margin-top:16px"><label style="font-size:15px;font-weight:700">Tag hole <span class="muted" style="font-weight:400">— New hole = moulted since tagging</span></label><div class="hole">'+["New","Old"].map(x=>'<button class="'+(U.tagHole===x?"on":"")+'" data-act="hole" data-k="'+x+'">'+x+'</button>').join("")+'</div></div>':'')+
+  (recap?'<button class="cb" data-act="rcmt" style="margin-top:16px"><span class="chk'+(U.tagRc?" on":"")+'"></span>Add “recapture” to the comment</button>':'<button class="cb" data-act="wct" style="margin-top:16px"><span class="chk'+(U.tagWct?" on":"")+'"></span>Add “wct” to the comment</button>')+
+  '<p class="muted" style="font-size:14px">Check the crab above is the right one. If not, go back and use Full List to fix it.</p>'+
+  '</main><div class="stickyfoot"><div class="wrap"><div class="actions '+(a.tag?"two":"one")+'">'+(a.tag?'<button class="danger" data-act="tagRemove">Remove tag</button>':'')+'<button class="g" data-act="tagSave">'+(recap?"Save recapture":"Save tag")+' to this crab</button></div></div></div>';
+}
+function bump(no,dir){const m=String(no).match(/^(.*?)(\d+)$/);if(!m)return no;const n=Math.max(0,parseInt(m[2],10)+dir);return m[1]+String(n).padStart(m[2].length,"0");}
+
+/* ---------- modals ---------- */
+let modal=null;
+function renderLayer(){
+  let html="";
+  if(modal)html+='<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">'+modal.html()+'</div></div>';
+  if(U.locked)html+='<div class="lockcover"><button data-act="unlock">Screen locked · Tap the lock or hold here to unlock</button></div><button class="unlockbtn" data-act="unlockTap" aria-label="Unlock screen">'+I.lock+'</button>';
+  if(U.toastMsg)html+='<div class="toast" role="status">'+esc(U.toastMsg)+'</div>';
+  layer.innerHTML=html;
+}
+function openModal(m){modal=m;renderLayer();fitCheck();}
+function closeModal(){modal=null;renderLayer();fitCheck();}
+let toastT;
+function toast(msg){U.toastMsg=msg;renderLayer();clearTimeout(toastT);toastT=setTimeout(()=>{U.toastMsg=null;renderLayer();},1800);}
+function confirmModal(title,body,okLabel,onOk){
+  openModal({html:()=>'<h3>'+esc(title)+'</h3><p>'+esc(body)+'</p><div class="btn-row"><button class="ghost" data-act="mclose">Cancel</button><button class="danger" data-act="mok">'+esc(okLabel)+'</button></div>',ok:onOk});
+}
+function editAnimalModal(i){
+  const h=active();const a=JSON.parse(JSON.stringify(h.animals[i]));
+  if(!a.tag)a.tag={kind:"",no:"",no2:""};
+  const m={a:a,i:i};
+  m.html=()=>{
+    const x=m.a;
+    const pick=(field,opts)=>'<div class="mini">'+opts.map(([v,l])=>'<button class="'+(String(x[field])===String(v)?"on":"")+'" data-act="mset" data-f="'+field+'" data-v="'+v+'">'+l+'</button>').join("")+'</div>';
+    const mat=x.mature?"Y":x.matN?"N":"";
+    return'<h3>Edit crab · Pot '+esc(x.pot)+'</h3><div class="form">'+
+    '<div class="f"><label for="m_pot">Pot No</label><input id="m_pot" data-in="m_pot" inputmode="numeric" value="'+esc(x.pot)+'"></div>'+
+    '<div class="f"><label for="m_len">Length (mm)</label><input id="m_len" data-in="m_len" inputmode="decimal" value="'+esc(x.empty?"":x.len)+'" placeholder="'+(x.empty?"EMPTY pot":"U = unknown")+'"></div>'+
+    '<div class="f w6"><label>Pot</label>'+pick("empty",[[false,"Crab"],[true,"Empty pot"]])+'</div>'+
+    (x.empty?'':
+    '<div class="f w6"><label>Sex</label>'+pick("sex",[["M","Male"],["F","Female"]])+'</div>'+
+    '<div class="f w6"><label>Mature</label><div class="mini">'+[["","—"],["Y","Y"],["N","N"]].map(([v,l])=>'<button class="'+(mat===v?"on":"")+'" data-act="mmat" data-v="'+v+'">'+l+'</button>').join("")+'</div></div>'+
+    '<div class="f w6"><label>Shell state</label>'+pick("shell",[["","—"],["1","1"],["2","2"],["3","3"]])+'</div>'+
+    '<div class="f w6"><label>Berry state</label>'+pick("berry",[["","—"],["1","1 Early"],["2","2 Mid"],["3","3 Late"]])+'</div>'+
+    '<div class="f w6"><label>Soft / Dead</label><div class="mini"><button class="'+(x.soft?"on":"")+'" data-act="mflag" data-v="soft">Soft</button><button class="'+(x.dead?"on":"")+'" data-act="mflag" data-v="dead">Dead</button></div></div>'+
+    '<div class="f w6"><label>Limbs <span class="muted">(tap to cycle: — → New → Old → Regen)</span></label><div class="mini">'+LIMBS.map(k=>'<button class="'+(x.limbs[k]?"on":"")+'" data-act="mlimb" data-v="'+k+'">'+k+(x.limbs[k]?" "+x.limbs[k]:"")+'</button>').join("")+'</div></div>'+
+    '<div class="f w6"><label>Disc</label><div class="mini">'+DISCS.map(([k,l])=>'<button class="'+(x.disc.includes(k)?"on":"")+'" data-act="mdisc" data-v="'+k+'">'+l+'</button>').join("")+'</div></div>'+
+    '<div class="f w6"><label>Tag</label>'+pick2(x)+'</div>'+
+    (x.tag.kind==="recap"?'<div class="f w6"><label>Tag hole</label><div class="mini">'+[["","—"],["New","New"],["Old","Old"]].map(([v,l])=>'<button class="'+((x.tag.hole||"")===v?"on":"")+'" data-act="mhole" data-v="'+v+'">'+l+'</button>').join("")+'</div></div>':'')+
+    '<div class="f"><label for="m_t1">Tag number</label><input id="m_t1" data-in="m_t1" autocapitalize="characters" value="'+esc(x.tag.no)+'"></div>'+
+    '<div class="f"><label for="m_t2">Second tag (KimTag)</label><input id="m_t2" data-in="m_t2" autocapitalize="characters" value="'+esc(x.tag.no2||"")+'"></div>'+
+    '<div class="f w6"><label>Other</label><div class="mini"><button class="'+(x.wct?"on":"")+'" data-act="mflag" data-v="wct">wct</button><button class="'+(x.recapCmt?"on":"")+'" data-act="mflag" data-v="recapCmt">recapture</button></div></div>'+
+    '<div class="f w6"><label for="m_c">Comment</label><input id="m_c" data-in="m_c" value="'+esc(x.comment)+'"></div>')+
+    '</div>'+(m.err?'<p class="err">'+esc(m.err)+'</p>':'')+
+    '<div class="btn-row"><button class="danger" data-act="mdel">Delete</button><button class="ghost" data-act="mclose">Cancel</button><button class="g" data-act="msave">Save</button></div>';
+  };
+  m.save=()=>{
+    const x=m.a;const pot=parseInt(x.pot,10);
+    if(!(pot>0)){m.err="Pot number must be a whole number.";return false;}
+    x.pot=pot;
+    if(!x.empty){
+      if(x.len===""){m.err="Enter a length, or U for unknown.";return false;}
+      if(x.len!=="U"&&isNaN(parseFloat(x.len))){m.err="Length must be a number, or U for unknown.";return false;}
+      if(x.berry){x.sex="F";}
+      if(x.soft)x.shell="1";
+      x.tag.no=(x.tag.no||"").trim().toUpperCase();x.tag.no2=(x.tag.no2||"").trim().toUpperCase();
+      if(x.tag.kind&&!x.tag.no){m.err="Enter the tag number, or set Tag to None.";return false;}
+      if(!x.tag.kind)x.tag=null;
+    }else{Object.assign(x,{len:"",sex:"",mature:false,matN:false,shell:"",berry:"",soft:false,dead:false,limbs:{},disc:[],tag:null,wct:false});}
+    x.potType=potTypeOf(h,pot);
+    h.animals[i]=x;save();return true;
+  };
+  openModal(m);
+}
+function pick2(x){return'<div class="mini">'+[["","None"],["new","New tag"],["recap","Recapture"]].map(([v,l])=>'<button class="'+((x.tag.kind||"")===v?"on":"")+'" data-act="mtag" data-v="'+v+'">'+l+'</button>').join("")+'</div>';}
+function defaultModal(){
+  const m={v:Object.assign({sex:"M",mature:false,shell:""},S.defaults)};
+  const b=(f,k,l,on)=>'<button class="'+(on?"on":"")+'" data-act="dset" data-f="'+f+'" data-v="'+k+'">'+esc(l)+'</button>';
+  m.html=()=>'<h3>Set Default</h3><p class="muted" style="margin-top:0">The yellow Default button fills in these for the next crab. You can still change any of them before tapping Enter.</p>'+
+    '<div class="f w6"><label>Sex</label><div class="mini">'+b("sex","M","Male",m.v.sex==="M")+b("sex","F","Female",m.v.sex==="F")+'</div></div>'+
+    '<div class="f w6" style="margin-top:12px"><label>Mature</label><div class="mini">'+b("mature","","No",!m.v.mature)+b("mature","Y","Mature",m.v.mature)+'</div></div>'+
+    '<div class="f w6" style="margin-top:12px"><label>Shell state</label><div class="mini">'+b("shell","","None",!m.v.shell)+b("shell","1","1",m.v.shell==="1")+b("shell","2","2",m.v.shell==="2")+b("shell","3","3",m.v.shell==="3")+'</div></div>'+
+    '<div class="btn-row"><button class="ghost" data-act="mclose">Cancel</button><button class="g" data-act="dsave">Save</button></div>';
+  openModal(m);
+}
+
+/* ---------- export: same columns as DeepSea_Crab_Catch_Monitoring CSV ---------- */
+const XCOLS=["HeaderCount","ResearchIndustry","Vessel","Date","TimeStart","LatStartDeg","LatStartMin","LatStart","LongStartDeg","LongStartMin","LongStart","LatFinishDeg","LatFinishMin","LatFinish","LongFinishDeg","LongFinishMin","LongFinish","TransNo","PersonMeasuring","SoakTime","LineNumber","Depth","CatchCounter","PotNumber","Sex","Maturity","CarapaceLength","ShellState","BerryState","LimbsNew","LimbsOld","LimbsRegen","SOFT","Dead","Tag","Recapture","ReleaseLatDeg","ReleaseLatMin","ReleaseLongDeg","ReleaseLongMin","ReleaseLatitude","ReleaseLongitude","EmptyPot","Comments","SpeciesID","KimTag",
+  /* extra columns added after the original 44 */
+  "Location","PotType","SetStartDepth","SetEndDepth","HaulStartLat","HaulStartLong","HaulEndLat","HaulEndLong","HaulStartDepth","HaulEndDepth","HeaderComment","TagHole"];
+function dmPos(v){if(v==null||v==="")return"";const neg=v<0,a=Math.abs(v);let d=Math.floor(a),m=+((a-d)*60).toFixed(3);if(m>=60){d++;m=0;}return(neg?"-":"")+d+" "+m.toFixed(3).padStart(6,"0");}
+function commentsFor(h,a){
+  const pi=h.pots[a.pot];const c=[];
+  if(a.potType===MESH)c.push("Mesh Pot");
+  if(!a.empty){
+    a.disc.forEach(x=>c.push(DISC_LABEL[x]));
+    if(a.wct)c.push("wct");
+    if(a.recapCmt)c.push("recapture");
+    (a.disease||[]).forEach(x=>c.push(x));
+  }
+  if(pi){pi.codes.forEach(n=>c.push(INFO_CODES[n-1]));if(pi.remarks)c.push(pi.remarks);(pi.photos||[]).forEach(x=>c.push("Photo "+x));}
+  (a.photos||[]).forEach(x=>c.push("Photo "+x));
+  if(a.comment)c.push(a.comment);
+  return c.join("; ");
+}
+function rowFor(h,a){
+  const t=a.tag||{};const e=a.empty;
+  return["",h.survey,h.boat,csvDate(h.date),h.timeStart,"","",h.setStartLat,"","",h.setStartLon,"","",h.setEndLat,"","",h.setEndLon,"",h.person,h.soak,h.lineNo,h.setStartDepth||h.haulStartDepth,"",String(a.pot),
+    e?"":a.sex,e?"":(a.mature?"Y":a.matN?"N":""),e||a.len==="U"?"":a.len,e?"":a.shell,e?"":a.berry,e?"":limbList(a.limbs,"N"),e?"":limbList(a.limbs,"O"),e?"":limbList(a.limbs,"R"),e?"":(a.soft?"Y":""),e?"":(a.dead?"Y":""),
+    t.no||"",t.kind==="recap"?"Y":"","","","","",dmPos(a.lat),dmPos(a.lon),e?"Y":"",commentsFor(h,a),"",t.no2||"",
+    h.location,a.potType,h.setStartDepth,h.setEndDepth,h.haulStartLat,h.haulStartLon,h.haulEndLat,h.haulEndLon,h.haulStartDepth,h.haulEndDepth,h.comment,t.hole||""];
+}
+function csvCell(v){v=v==null?"":String(v);return/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function buildCSV(hs){
+  const rows=[XCOLS];hs.forEach(h=>h.animals.forEach(a=>rows.push(rowFor(h,a))));
+  return rows.map(r=>r.map(csvCell).join(",")).join("\r\n")+"\r\n";
+}
+function fileName(hs){
+  const locs=[...new Set(hs.map(h=>(h.location||"").replace(/[^A-Za-z0-9]/g,"")))].join("_")||"Crab";
+  const ds=hs.map(h=>h.date).sort();const d=ds[0]?ds[0].replace(/-/g,""):"";
+  const lines=hs.map(h=>h.lineNo).join("-");
+  return"DeepSea_Crab_Catch_Monitoring_"+locs+"_"+d+"_Line"+lines+".csv";
+}
+async function doEmail(){
+  const ids=[...U.emailSel];
+  if(!ids.length){toast("Tick at least one line to email.");return;}
+  const to=(S.emailTo||"").trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){U.errors={emailTo:"Enter the address to send to."};stay();return;}
+  U.errors={};
+  const hs=S.headers.filter(h=>ids.includes(h.id)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);
+  const csv=buildCSV(hs),name=fileName(hs);
+  try{navigator.clipboard&&navigator.clipboard.writeText(to).catch(()=>{});}catch(e){}
+  const pids=hs.flatMap(photoIdsOf);
+  let photos=[];
+  if(pids.length){toast("Getting "+pids.length+" photo"+(pids.length>1?"s":"")+" ready…");photos=(await Promise.all(pids.map(id=>pGet(id).catch(()=>null)))).filter(Boolean);}
+  const what="CSV"+(photos.length?" + "+photos.length+" photo"+(photos.length>1?"s":""):"");
+  let files=null;try{files=[new File([csv],name,{type:"text/csv"}),...photos.map(r=>new File([r.blob],r.id+".jpg",{type:"image/jpeg"}))];}catch(e){}
+  if(files&&navigator.canShare&&navigator.canShare({files:files})){
+    try{await navigator.share({files:files,title:"Deep sea crab survey data",text:"Deep sea crab survey: "+hs.map(h=>h.location+" "+fmtDate(h.date)+" line "+h.lineNo).join(", ")});toast("Choose Mail, then paste "+to+" into To. "+what+" attached.");return;}
+    catch(e){if(e&&e.name==="AbortError"){toast("Send cancelled.");return;}}
+  }
+  const all=[{filename:name,data:new Blob([csv],{type:"text/csv"})},...photos.map(r=>({filename:r.id+".jpg",data:r.blob}))];
+  let dl=null;try{dl=window.claude&&await window.claude.use("downloads");}catch(e){dl=null;}
+  if(dl){
+    try{for(const f of all)await dl.save(f);toast("Saved "+what+". Attach them to an email to "+to+".");}
+    catch(e){const c=e&&e.code;toast(c==="declined"?"Send cancelled.":c==="rate_limited"?"A send is already open.":"Couldn't send here ("+(c||"error")+").");}
+    return;
+  }
+  try{all.forEach((f,i)=>setTimeout(()=>{const u=URL.createObjectURL(f.data),el=document.createElement("a");el.href=u;el.download=f.filename;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);},i*400));toast("Saved "+what+". Attach them to an email to "+to+".");}
+  catch(e){toast("Sending isn't available in this view.");}
+}
+
+/* ---------- PHOTOS: kept on the iPad (IndexedDB), ID written into pot or crab comments ---------- */
+const PH={p:null,urls:{}};
+function pdb(){return PH.p||(PH.p=new Promise((res,rej)=>{try{const r=indexedDB.open("crabPhotos",1);r.onupgradeneeded=()=>{r.result.createObjectStore("photos",{keyPath:"id"});};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}}));}
+async function pTx(mode,fn){const d=await pdb();return new Promise((res,rej)=>{const t=d.transaction("photos",mode);const out=fn(t.objectStore("photos"));t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error);});}
+const pPut=r=>pTx("readwrite",st=>st.put(r));
+const pGet=id=>pTx("readonly",st=>st.get(id));
+const pDel=id=>pTx("readwrite",st=>st.delete(id));
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error("encode")),"image/jpeg",0.82);};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("read"));};im.src=u;});}
+function photoIdsOf(h){return[...Object.values(h.pots).flatMap(p=>p.photos||[]),...h.animals.flatMap(a=>a.photos||[])];}
+function lastCrabIn(h,pot){for(let i=h.animals.length-1;i>=0;i--){const a=h.animals[i];if(a.pot===pot&&!a.empty)return i;}return -1;}
+function crabShort(a){return(a.len==="U"?"Unk":a.len)+" mm "+({M:"Male",F:"Female"}[a.sex]||"");}
+function newPhotoId(h,pot){S.photoSeq=(S.photoSeq||0)+1;return(h.date||today()).replace(/-/g,"")+"_L"+(h.lineNo||"0")+"_P"+pot+"_"+String(S.photoSeq).padStart(4,"0");}
+function photoSection(h,p){
+  const ci=lastCrabIn(h,p),ca=ci>=0?h.animals[ci]:null;
+  const list=[...(h.pots[p]&&h.pots[p].photos||[]).map(id=>({id:id,who:"Pot "+p})),...h.animals.filter(a=>a.pot===p&&(a.photos||[]).length).flatMap(a=>a.photos.map(id=>({id:id,who:"Crab "+crabShort(a)})))];
+  return'<div class="phbtns"><button class="g" data-act="photo" data-k="pot">📷 Photo · pot / bycatch</button>'+
+    '<button class="g" data-act="photo" data-k="crab"'+(ca?'':' disabled')+'>📷 Photo · last crab'+(ca?' ('+esc(crabShort(ca))+')':' in pot')+'</button></div>'+
+    '<input id="camIn" type="file" accept="image/*" capture="environment" style="display:none">'+
+    (list.length?'<div class="thumbs">'+list.map(x=>'<figure><img data-pid="'+esc(x.id)+'" alt="Photo '+esc(x.id)+'" data-act="viewPhoto" data-id="'+esc(x.id)+'"><figcaption>'+esc(x.id)+'<br><span>'+esc(x.who)+'</span></figcaption><button class="x" data-act="delPhoto" data-id="'+esc(x.id)+'" aria-label="Delete photo">×</button></figure>').join("")+'</div>':'');
+}
+async function loadThumbs(){
+  for(const im of document.querySelectorAll("img[data-pid]")){
+    const id=im.dataset.pid;
+    if(!PH.urls[id]){const r=await pGet(id).catch(()=>null);if(!r)continue;PH.urls[id]=URL.createObjectURL(r.blob);}
+    im.src=PH.urls[id];
+  }
+}
+async function addPhoto(file){
+  const h=active(),t=U.photoTarget;if(!h||!t||!file)return;
+  toast("Saving photo…");
+  try{
+    const b=await shrink(file);const id=newPhotoId(h,t.pot);
+    await pPut({id:id,blob:b,hid:h.id,pot:t.pot,t:new Date().toISOString()});
+    if(t.kind==="crab"&&h.animals[t.idx]){const a=h.animals[t.idx];(a.photos=a.photos||[]).push(id);}
+    else{const pi=potInfo(h,t.pot);(pi.photos=pi.photos||[]).push(id);}
+    save();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+    toast("Photo "+id+" saved to "+(t.kind==="crab"?"crab in pot "+t.pot:"pot "+t.pot));
+  }catch(e){toast("Couldn't save the photo on this iPad.");}
+  stay();
+}
+function unlinkPhoto(h,id){Object.values(h.pots).forEach(p=>{if(p.photos)p.photos=p.photos.filter(x=>x!==id);});h.animals.forEach(a=>{if(a.photos)a.photos=a.photos.filter(x=>x!==id);});}
+
+/* ---------- GPS: stamped on each crab as the release position ---------- */
+const GPS={lat:null,lon:null,t:0,ok:null,err:null,watch:null,timer:null};
+const GPS_OPTS={enableHighAccuracy:true,maximumAge:10000,timeout:30000};
+function gpsGot(p){const was=gpsLive();GPS.lat=p.coords.latitude;GPS.lon=p.coords.longitude;GPS.t=Date.now();GPS.ok=true;GPS.err=null;if(!was&&U.screen==="entry")stay();}
+function gpsBad(e){const was=gpsLive();GPS.err=e&&e.code||2;if(e&&e.code===1)GPS.ok=false;if(was!==gpsLive()&&U.screen==="entry")stay();}
+function gpsStop(){try{if(GPS.watch!==null)navigator.geolocation.clearWatch(GPS.watch);}catch(e){}GPS.watch=null;if(GPS.timer!==null){clearInterval(GPS.timer);GPS.timer=null;}GPS.ok=null;GPS.t=0;}
+function gpsStart(){
+  if(S.gpsOff)return;
+  if(!navigator.geolocation){GPS.err=2;return;}
+  try{
+    if(GPS.watch===null)GPS.watch=navigator.geolocation.watchPosition(gpsGot,gpsBad,GPS_OPTS);
+    if(GPS.timer===null){navigator.geolocation.getCurrentPosition(gpsGot,gpsBad,GPS_OPTS);GPS.timer=setInterval(()=>{if(!document.hidden)navigator.geolocation.getCurrentPosition(gpsGot,gpsBad,GPS_OPTS);},15000);}
+  }catch(e){GPS.err=2;}
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden||!navigator.geolocation||S.gpsOff)return;
+  try{if(GPS.watch!==null)navigator.geolocation.clearWatch(GPS.watch);}catch(e){}
+  GPS.watch=null;gpsStart();setTimeout(()=>{if(U.screen==="entry")stay();},500);
+});
+function gpsLive(){return!!GPS.ok&&Date.now()-GPS.t<180000;}
+function gpsFix(){try{return !S.gpsOff&&gpsLive()?{lat:GPS.lat,lon:GPS.lon}:{lat:null,lon:null};}catch(e){return{lat:null,lon:null};}}
+function gpsBadge(){if(S.gpsOff)return'<span style="color:var(--orange)">· GPS OFF (offsite entry)</span><button class="gpstog on" data-act="gpsToggle">Turn GPS back on</button>';return gpsBadge0()+'<button class="gpstog" data-act="gpsToggle">Turn GPS off for offsite data entry</button>';}
+function gpsBadge0(){return gpsLive()?'<span style="color:var(--green-d)">· GPS ✓</span>':'<button data-act="gpsWhy" style="background:none;color:var(--orange);font-weight:900;font-size:inherit;padding:0;text-decoration:underline">· No GPS (why?)</button>';}
+function gpsWhy(){
+  const c=GPS.err;
+  const body=c===1?"This app isn't allowed to use location. On the iPad go to Settings → Privacy & Security → Location Services: make sure it is on, then tap Safari Websites and choose While Using the App, with Precise Location on. Then close and reopen the app."
+   :c===3?"Still waiting for a position fix. Out on deck with a clear view of the sky this usually takes under a minute."
+   :!navigator.geolocation?"This browser can't provide location."
+   :"The iPad can't work out where it is. Wi-Fi-only iPads have no GPS chip, so they won't get a position at sea. iPads with a SIM card (Wi-Fi + Cellular) have real GPS, even with no SIM or signal.";
+  openModal({html:()=>'<h3>No GPS</h3><p>'+esc(body)+'</p><p class="muted" style="font-size:14px">Crabs entered without GPS are saved with a blank release position.</p><div class="btn-row"><button class="g" data-act="mclose">OK</button></div>'});
+}
+function gpsFill(k){
+  const f=document.getElementById("hform");if(!f)return;
+  const put=(lat,lon)=>{f.elements[k+"Lat"].value=dmPos(lat);f.elements[k+"Lon"].value=dmPos(lon);toast("Position filled from GPS");};
+  if(gpsLive()){put(GPS.lat,GPS.lon);return;}
+  if(!navigator.geolocation){toast("No GPS on this device.");return;}
+  toast("Getting GPS position…");
+  navigator.geolocation.getCurrentPosition(p=>{gpsGot(p);put(p.coords.latitude,p.coords.longitude);},()=>toast("No GPS fix. Type the position in."),GPS_OPTS);
+}
+
+/* ---------- events ---------- */
+function act(a,el){
+  const h=active();const d=U.draft;const k=el.dataset.k;
+  switch(a){
+    case"lock":U.locked=true;renderLayer();return;
+    case"activate":S.activeId=+el.dataset.id;save();stay();return;
+    case"emailsel":{const id=+el.dataset.id;U.emailSel.has(id)?U.emailSel.delete(id):U.emailSel.add(id);stay();return;}
+    case"delsel":{
+      const ids=[...U.emailSel];
+      if(!ids.length){toast("Tick the lines to delete first.");return;}
+      confirmModal("Delete "+ids.length+" line"+(ids.length>1?"s":"")+"?","This removes the header and every crab on it from this device. Email it first if you need it.","Delete",()=>{S.headers=S.headers.filter(x=>!ids.includes(x.id));if(ids.includes(S.activeId))S.activeId=S.headers[0]?S.headers[0].id:null;U.emailSel.clear();save();render();});return;}
+    case"addHeader":{
+      const p=S.headers[0];
+      U.headerDraft={date:today(),boat:p?p.boat:"",survey:p?p.survey:"research",location:p?p.location:"",lineNo:p&&/^\d+$/.test(p.lineNo)?String(+p.lineNo+1):"",firstPot:"1",potType:p?p.potType:POT_TYPES[0],person:p?p.person:"",soak:p?p.soak:"",timeStart:"",
+        setStartLat:"",setStartLon:"",setEndLat:"",setEndLon:"",setStartDepth:"",setEndDepth:"",haulStartLat:"",haulStartLon:"",haulEndLat:"",haulEndLon:"",haulStartDepth:"",haulEndDepth:"",comment:""};
+      U.editHeaderId=null;U.errors={};U.backTo="trips";go("header");return;}
+    case"editHeader":if(!h)return;U.editHeaderId=h.id;U.errors={};U.backTo=U.screen;go("header");return;
+    case"gpsFill":gpsFill(k);return;
+    case"saveHeader":{
+      const o=readHeaderForm();const e=validateHeader(o);U.errors=e;
+      if(Object.keys(e).length){if(U.editHeaderId)Object.assign(S.headers.find(x=>x.id===U.editHeaderId),o);else Object.assign(U.headerDraft,o);render();toast("Fix the fields marked in red.");return;}
+      if(U.editHeaderId){const x=S.headers.find(x=>x.id===U.editHeaderId);const old=x.potType;Object.assign(x,o);
+        if(old!==o.potType)x.animals.forEach(a=>{if(!(x.pots[a.pot]&&x.pots[a.pot].potType!==old))a.potType=o.potType;});
+        Object.values(x.pots).forEach(p=>{if(p.potType===old)p.potType=o.potType;});
+        save();toast("Header saved");go(U.backTo==="entry"||U.backTo==="full"?U.backTo:"trips");}
+      else{const x=newHeader(S,o);S.activeId=x.id;save();U.draft=freshDraft();toast("Header saved — ready for pot "+x.curPot);go("entry");}
+      return;}
+    case"backTrips":go(U.screen==="header"&&U.backTo&&U.backTo!=="trips"&&active()?U.backTo:"trips");return;
+    case"toEntry":if(!h)return;go("entry");return;
+    case"key":pressKey(k);stay();return;
+    case"clearLen":d.len="";U.warn=null;U.confirmLen=null;stay();return;
+    case"sex":d.sex=d.sex===k?"":k;d.def=false;if(d.sex==="M")d.berry="";U.warn=null;stay();return;
+    case"mature":d.mature=!d.mature;d.def=false;stay();return;
+    case"def":{const f=S.defaults;if(d.def){d.def=false;d.sex="";d.mature=false;if(!d.soft)d.shell="";}else{d.def=true;d.sex=f.sex;d.mature=!!f.mature;if(!d.soft&&f.shell)d.shell=f.shell;if(d.sex==="M")d.berry="";}U.warn=null;stay();return;}
+    case"soft":d.soft=!d.soft;if(d.soft)d.shell="1";stay();return;
+    case"dead":d.dead=!d.dead;stay();return;
+    case"berry":d.berry=d.berry===k?"":k;if(d.berry){if(d.sex!=="F")d.def=false;d.sex="F";d.mature=true;U.warn=null;}stay();return;
+    case"shell":d.shell=d.shell===k?"":k;if(d.shell!=="1")d.soft=false;stay();return;
+    case"lmode":S.limbMode=k;save();stay();return;
+    case"limb":{const m=el.dataset.m;if(d.limbs[k]===m)delete d.limbs[k];else d.limbs[k]=m;stay();return;}
+    case"disc":d.disc=d.disc.includes(k)?d.disc.filter(x=>x!==k):[...d.disc,k];stay();return;
+    case"enter":commit();stay();return;
+    case"mesh":{const t=potTypeOf(h,h.curPot)===MESH?(h.potType===MESH?POT_TYPES[0]:h.potType):MESH;setPotType(h,h.curPot,t);save();toast("Pot "+h.curPot+": "+t);stay();return;}
+    case"emptyPot":
+      if(S.pending){U.warn="Tap Enter to save the crab you're editing (or Cancel edit) first.";stay();return;}
+      if(h.animals.some(a=>a.pot===h.curPot&&a.empty)){U.warn="Pot "+h.curPot+" is already marked empty.";stay();return;}
+      if(h.animals.some(a=>a.pot===h.curPot&&!a.empty)){U.warn="Pot "+h.curPot+" already has crabs. Move to the next pot before marking it empty.";stay();return;}
+      h.animals.push(emptyRow(S,h,h.curPot));toast("Pot "+h.curPot+" EMPTY");U.warn=null;save();stay();return;
+    case"potUp":h.curPot++;U.warn=null;save();stay();return;
+    case"potDown":if(h.curPot>1)h.curPot--;U.warn=null;save();stay();return;
+    case"rmtag":d.tag=null;d.wct=false;stay();return;
+    case"toFull":go("full");setTimeout(()=>{const t=document.getElementById("fulltable");if(t)t.scrollTop=t.scrollHeight;},0);return;
+    case"editLast":{
+      if(!h.animals.length||S.pending)return;
+      if(U.screen==="full"){editAnimalModal(h.animals.length-1);return;}
+      const a=h.animals.pop();h.curPot=a.pot;U.warn=null;U.confirmLen=null;
+      if(a.empty){save();toast("Pot "+a.pot+" EMPTY undone");stay();return;}
+      S.pending={hid:h.id,a:a};
+      U.draft={len:String(a.len),sex:a.sex,mature:!!a.mature,shell:a.shell||"",berry:a.berry||"",soft:!!a.soft,dead:!!a.dead,limbs:Object.assign({},a.limbs),disc:a.disc.slice(),tag:a.tag?Object.assign({},a.tag):null,wct:!!a.wct,disease:(a.disease||[]).slice(),comment:a.comment||"",def:false};
+      save();stay();return;}
+    case"cancelEdit":restorePending();U.draft=freshDraft();U.warn=null;save();stay();return;
+    case"editAnimal":editAnimalModal(+el.dataset.i);return;
+    case"setDefault":defaultModal();return;
+    case"toInfo":U.infoPot=h.curPot;go("info");return;
+    case"infoPotUp":U.infoPot++;stay();return;
+    case"infoPotDown":if(U.infoPot>1)U.infoPot--;stay();return;
+    case"infoPick":U.infoPot=+el.dataset.p;stay();return;
+    case"code":{const pi=potInfo(h,U.infoPot);const n=+k;pi.codes=pi.codes.includes(n)?pi.codes.filter(x=>x!==n):[...pi.codes,n].sort((a,b)=>a-b);save();stay();return;}
+    case"dis":d.disease=d.disease.includes(k)?d.disease.filter(x=>x!==k):[...d.disease,k];stay();return;
+    case"rmdis":d.disease=d.disease.filter(x=>x!==k);stay();return;
+    case"infoClear":d.disease=[];stay();return;
+    case"toNewTag":case"toRecap":{
+      if(S.pending){U.warn="Tap Enter to save the crab you're editing first, then add the tag.";stay();return;}
+      let ti=-1;for(let i=h.animals.length-1;i>=0;i--){if(!h.animals[i].empty){ti=i;break;}}
+      if(ti<0){U.warn="Enter the crab first (length, sex etc.), then tap "+(a==="toNewTag"?"New Tag":"Tag Recapture")+".";stay();return;}
+      U.tagIdx=ti;const ca=h.animals[ti];
+      U.tagKind=a==="toNewTag"?"new":"recap";U.errors={};
+      const same=ca.tag&&ca.tag.kind===U.tagKind;
+      U.tagNo=same?ca.tag.no:U.tagKind==="new"&&h.lastTag.t1?bump(h.lastTag.t1,1):"";
+      U.tagNo2=same?ca.tag.no2:"";U.tagHole=same?(ca.tag.hole||""):"";
+      U.tagWct=same?ca.wct:(U.tagKind==="new"?!!S.wct:false);U.tagRc=same?!!ca.recapCmt:true;
+      go("tag");setTimeout(()=>{const t=document.getElementById("tagno");if(t&&!t.value)t.focus();},50);return;}
+    case"tagUp":U.tagNo=bump(U.tagNo,1);stay();return;
+    case"tagDown":U.tagNo=bump(U.tagNo,-1);stay();return;
+    case"tag2Up":U.tagNo2=U.tagNo2?bump(U.tagNo2,1):bump(U.tagNo,1);stay();return;
+    case"tag2Down":U.tagNo2=bump(U.tagNo2,-1);stay();return;
+    case"wct":U.tagWct=!U.tagWct;stay();return;
+    case"rcmt":U.tagRc=!U.tagRc;stay();return;
+    case"hole":U.tagHole=U.tagHole===k?"":k;stay();return;
+    case"tagRemove":{const ca=h.animals[U.tagIdx];ca.tag=null;ca.wct=false;ca.recapCmt=false;save();toast("Tag removed from pot "+ca.pot+" crab");go("entry");return;}
+    case"tagSave":{
+      const ca=h.animals[U.tagIdx];
+      const no=(U.tagNo||"").trim().toUpperCase(),no2=(U.tagNo2||"").trim().toUpperCase();
+      if(!no){U.errors={tag:"Enter the tag number."};stay();return;}
+      if(U.tagKind==="new"){
+        const used=t=>S.headers.some(x=>x.animals.some(an=>an!==ca&&an.tag&&an.tag.kind==="new"&&(an.tag.no===t||an.tag.no2===t)));
+        const dupe=[no,no2].filter(Boolean).find(used);
+        if(dupe&&U.errors.tagDupe!==dupe){U.errors={tag:"Tag "+dupe+" has already been put on a crab on this device. Tap Save tag again to use it anyway.",tagDupe:dupe};stay();return;}
+        h.lastTag={t1:no2&&bump(no,1)===no2?no2:no,t2:no2};S.wct=!!U.tagWct;save();
+      }
+      ca.tag={kind:U.tagKind,no:no,no2:no2,hole:U.tagKind==="recap"?(U.tagHole||""):""};if(U.tagKind==="new"){ca.wct=!!U.tagWct;ca.recapCmt=false;}else{ca.recapCmt=!!U.tagRc;S.rcmt=!!U.tagRc;}save();
+      U.errors={};toast((U.tagKind==="new"?"Tag ":"Recapture ")+no+(no2?" / "+no2:"")+(ca.tag.hole?", "+ca.tag.hole.toLowerCase()+" hole":"")+" saved to pot "+ca.pot+" crab ("+(ca.len==="U"?"Unk":ca.len)+" mm)");go("entry");return;}
+    case"email":doEmail();return;
+    case"saveNow":save();backupNow().then(ok=>{toast(storageOK&&ok?"Saved on this iPad (2 copies)":storageOK||ok?"Saved (1 copy only)":"NOT saved. Email your data now.");tickSave();});tickSave();return;
+    case"photo":{const p=U.infoPot;if(k==="crab"){const ci=lastCrabIn(h,p);if(ci<0)return;U.photoTarget={kind:"crab",pot:p,idx:ci};}else U.photoTarget={kind:"pot",pot:p};const ip=document.getElementById("camIn");if(ip)ip.click();return;}
+    case"viewPhoto":{const u=PH.urls[el.dataset.id];if(u)openModal({html:()=>'<img src="'+u+'" style="width:100%;border-radius:8px"><p style="font-weight:700">'+esc(el.dataset.id)+'</p><div class="btn-row"><button class="g" data-act="mclose">Close</button></div>'});return;}
+    case"delPhoto":{const id=el.dataset.id;confirmModal("Delete photo "+id+"?","It is removed from this iPad and from the comments.","Delete",async()=>{await pDel(id).catch(()=>{});unlinkPhoto(active(),id);if(PH.urls[id]){URL.revokeObjectURL(PH.urls[id]);delete PH.urls[id];}save();stay();});return;}
+    case"gpsWhy":gpsWhy();return;
+    case"gpsToggle":S.gpsOff=!S.gpsOff;save();if(S.gpsOff){gpsStop();toast("GPS off: crabs are saved with no release position");}else{gpsStart();toast("GPS on");}stay();return;
+    /* modal actions */
+    case"scrim":if(el===event_.target)closeModal();return;
+    case"mclose":closeModal();return;
+    case"mok":{const f=modal.ok;closeModal();f();return;}
+    case"mset":{let v=el.dataset.v;const f=el.dataset.f;if(f==="empty")v=v==="true";modal.a[f]=v;
+      if(f==="berry"&&v){modal.a.sex="F";modal.a.mature=true;modal.a.matN=false;}
+      if(f==="sex"&&v==="M")modal.a.berry="";
+      if(f==="shell"&&v!=="1")modal.a.soft=false;
+      renderLayer();return;}
+    case"mmat":{const v=el.dataset.v;modal.a.mature=v==="Y";modal.a.matN=v==="N";renderLayer();return;}
+    case"mflag":{const f=el.dataset.v;modal.a[f]=!modal.a[f];if(f==="soft"&&modal.a.soft)modal.a.shell="1";renderLayer();return;}
+    case"mlimb":{const x=modal.a,kk=el.dataset.v,seq=["","N","O","R"];const n=seq[(seq.indexOf(x.limbs[kk]||"")+1)%4];if(n)x.limbs[kk]=n;else delete x.limbs[kk];renderLayer();return;}
+    case"mdisc":{const x=modal.a,v=el.dataset.v;x.disc=x.disc.includes(v)?x.disc.filter(q=>q!==v):[...x.disc,v];renderLayer();return;}
+    case"mtag":modal.a.tag.kind=el.dataset.v;if(el.dataset.v!=="recap")modal.a.tag.hole="";renderLayer();return;
+    case"mhole":modal.a.tag.hole=el.dataset.v;renderLayer();return;
+    case"mdis":{const x=modal.a,p=el.dataset.v;x.disease=x.disease||[];x.disease=x.disease.includes(p)?x.disease.filter(q=>q!==p):[...x.disease,p];renderLayer();return;}
+    case"msave":if(modal.save()){closeModal();toast("Crab updated");stay();}else renderLayer();return;
+    case"mdel":{const i=modal.i;confirmModal("Delete this record?","Pot "+active().animals[i].pot+": "+animalText(active().animals[i]),"Delete",()=>{active().animals.splice(i,1);save();toast("Record deleted");stay();});return;}
+    case"dset":{const f=el.dataset.f,v=el.dataset.v;modal.v[f]=f==="mature"?v==="Y":v;renderLayer();return;}
+    case"dsave":S.defaults=modal.v;save();closeModal();stay();return;
+  }
+}
+
+/* stop pinch/double-tap zoom; lock page scroll when the entry screen fits */
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
+document.addEventListener("touchmove",e=>{if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
+function fitCheck(){const de=document.documentElement;de.classList.remove("fit");if(U.screen==="entry"&&!modal&&de.scrollHeight<=window.innerHeight+1)de.classList.add("fit");}
+window.addEventListener("resize",()=>setTimeout(fitCheck,50));
+let event_=null;
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");
+  if(U.locked){if(el&&el.dataset.act==="unlockTap"){e.preventDefault();U.locked=false;renderLayer();}return;}
+  if(!el||el.disabled)return;
+  if(el.dataset.act==="unlock")return;
+  event_=e;if(el.dataset.act!=="scrim")e.preventDefault();act(el.dataset.act,el);
+});
+document.addEventListener("input",e=>{
+  const k=e.target.dataset.in;if(!k)return;const v=e.target.value;
+  if(k==="acomment")U.draft.comment=v;
+  else if(k==="emailto"){S.emailTo=v.trim();save();}
+  else if(k==="tagno")U.tagNo=v.toUpperCase();
+  else if(k==="tagno2")U.tagNo2=v.toUpperCase();
+  else if(k==="premark"){potInfo(active(),U.infoPot).remarks=v;save();}
+  else if(modal&&modal.a){
+    if(k==="m_pot")modal.a.pot=v;else if(k==="m_len")modal.a.len=v.trim().toUpperCase()==="U"?"U":v.trim();else if(k==="m_c")modal.a.comment=v;
+    else if(k==="m_t1")modal.a.tag.no=v;else if(k==="m_t2")modal.a.tag.no2=v;
+  }
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="camIn"){const f=e.target.files&&e.target.files[0];e.target.value="";addPhoto(f);return;}
+  const c=e.target.dataset.chg;
+  if(c==="loc"){const so=document.getElementById("locOther");if(so){so.style.display=e.target.value==="__other"?"":"none";if(e.target.value==="__other")so.focus();}return;}
+  if(c==="ptype"){setPotType(active(),U.infoPot,e.target.value);save();stay();}
+});
+/* hold-to-unlock */
+let pressT=null;
+document.addEventListener("pointerdown",e=>{const un=e.target.closest('[data-act="unlock"]');if(!un)return;pressT=setTimeout(()=>{U.locked=false;renderLayer();},700);});
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>clearTimeout(pressT)));
+/* hardware keyboard: digits, ., Enter, Backspace */
+document.addEventListener("keydown",e=>{
+  if(U.screen!=="entry"||modal||U.locked)return;
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(/^[0-9.]$/.test(e.key)){pressKey(e.key);stay();e.preventDefault();}
+  else if(e.key==="Enter"){commit();stay();e.preventDefault();}
+  else if(e.key==="Backspace"){pressKey("DEL");stay();e.preventDefault();}
+});
+
+/* autosave: every 30 s, and whenever the app is hidden or closed */
+function tickSave(){const el=document.getElementById("savedAgo");if(!el)return;el.textContent=storageOK?(lastSave?"Saved "+agoText(lastSave):"Not saved yet"):"NOT SAVED";el.className=storageOK?"":"bad";}
+setInterval(save,30000);
+setInterval(tickSave,1000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){save();backupNow();}});
+window.addEventListener("pagehide",()=>{save();backupNow();});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("sw.js").catch(()=>{});}
+render();
+/* if the main copy is missing or older than the backup, restore the backup */
+readBackup().then(b=>{
+  if(!b||!b.json)return;
+  if(fromLS&&(S.savedAt||0)>=(b.savedAt||0)){if(!lastSave)lastSave=S.savedAt||0;tickSave();return;}
+  try{const x=JSON.parse(b.json);if(!x||!Array.isArray(x.headers)||!x.headers.length)return;
+    S=x;restorePending();if(S.draft&&!S.draftIsEdit)U.draft=Object.assign(freshDraft(),S.draft);U.screen="trips";save();render();toast("Data restored from the backup copy");}catch(e){}
+});
+if(fromLS){lastSave=S.savedAt||0;}
+})();
+</script>
+</body>
+</html>
